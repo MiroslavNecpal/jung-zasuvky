@@ -197,17 +197,28 @@ const wall=h=>{const e=$('build').style;if(!h){for(const k of['--wall','--ink','
 const wo=$('wo'),wa=$('wa');
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const dot=(id,hex,tip,on)=>{const b=el('button',{type:'button'},el('i'));b.dataset.w=id;b.dataset.tip=tip;b.setAttribute('aria-label',tip);b.setAttribute('aria-pressed',on);b.style.setProperty('--h',hex);return b};
-const walls=()=>{const cur=W.find(x=>x.id===S.w),D=docs(),x=rec(),ed=!!S.e;wall(ed?S.e.hex:cur?cur.hex:x?.hex);
+// farba a pozadie v adrese: ?farba=32020&pozadie=32013 (kód alebo hex bez #)
+let ut=0;
+const own=()=>W.find(x=>x.id===S.w)||(S.w==='url'?S.u:undefined);
+const toUrl=()=>{ut=0;const u=new URL(location.href),q=u.searchParams,b=own()?.hex.slice(1)||rec()?.id.slice(2);if(!q.has('farba')&&S.c==='32020'&&!S.w)return;
+ q.set('farba',S.c);b?q.set('pozadie',b):q.delete('pozadie');if(u.href!==location.href)try{history.replaceState(history.state,'',u)}catch{}};
+const sync=()=>{clearTimeout(ut);ut=setTimeout(toUrl,120)};
+const fromUrl=()=>{const q=new URLSearchParams(location.search),c=C.find(x=>x.a===(q.get('farba')||'').toUpperCase());if(!c)return false;S.c=c.a;S.w='';
+ const p=(q.get('pozadie')||'').trim(),d=docs().find(x=>x.id.slice(2).toLowerCase()===p.toLowerCase()),h=p&&code(p);
+ if(d)S.w=d===docs()[0]?'':d.id;else if(h){const m=W.find(x=>x.hex===h);if(m)S.w=m.id;else{S.u={id:'url',hex:h,name:''};S.w='url'}}return true};
+addEventListener('popstate',()=>{if(ut)return;if(fromUrl()){S.e=null;undo=null;paint()}});
+const walls=()=>{const cur=own(),D=docs(),x=rec(),ed=!!S.e;wall(ed?S.e.hex:cur?cur.hex:x?.hex);
  const nm=y=>y.c?y.c.a+' '+y.c.n:y.hex,mk=y=>dot(y===D[0]?'':y.id,y.hex,nm(y)+(y.k?' · '+KS[y.k]:''),!cur&&y===x),A=D.filter(y=>!y.k),B=D.filter(y=>y.k),gr=(t,...k)=>{const g=el('div',{className:'gr'},el('span',{textContent:t}),el('div',{},...k));g.setAttribute('role','group');g.setAttribute('aria-label',t);return g};
  wo.textContent=more?'Menej':'+'+(B.length-7);wo.setAttribute('aria-label',more?'Zobraziť menej':'Zobraziť ďalších '+(B.length-7));wa.hidden=ed;
- $('ws').replaceChildren(...[A.length&&gr('Odfotené s vypínačom JUNG',...A.map(mk)),B.length&&gr('Kombinácie Le Corbusier',...B.filter((y,i)=>more||B.length<9||i<7||y===x&&!cur).map(mk),...(B.length>8?[wo]:[])),!D.length&&gr('Neutrálne',dot('',getComputedStyle(document.querySelector('.im')).backgroundColor,'Neutrálna sivá',!cur)),gr('Vaše farby',...W.map(y=>dot(y.id,y.hex,(y.name?y.name+' · ':'')+y.hex,y===cur)),wa)].filter(Boolean));
+ $('ws').replaceChildren(...[A.length&&gr('Odfotené s vypínačom JUNG',...A.map(mk)),B.length&&gr('Kombinácie Le Corbusier',...B.filter((y,i)=>more||B.length<9||i<7||y===x&&!cur).map(mk),...(B.length>8?[wo]:[])),!D.length&&gr('Neutrálne',dot('',getComputedStyle(document.querySelector('.im')).backgroundColor,'Neutrálna sivá',!cur)),gr('Vaše farby',...W.map(y=>dot(y.id,y.hex,(y.name?y.name+' · ':'')+y.hex,y===cur)),...(S.u?[dot('url',S.u.hex,'Farba z odkazu · '+S.u.hex,cur===S.u)]:[]),wa)].filter(Boolean));
  const n=$('wi'),say=(b,t)=>n.append(el('div',{},el('b',{textContent:b}),el('small',{textContent:t}))),bt=(t,f)=>n.append(el('button',{type:'button',className:'lk',textContent:t,onclick:f}));n.replaceChildren();n.hidden=ed;
  if(undo){say('Farba je odstránená','Môžete ju ešte vrátiť.');bt('Vrátiť späť',()=>{const x=undo;undo=null;S.w=x.id;put(x)})}
+ else if(cur&&cur===S.u){say(cur.hex,'Farba z odkazu');bt('Uložiť',async()=>{const u=S.u,x={id:'w'+Date.now().toString(36),hex:u.hex,name:'',t:Date.now()};S.u=null;S.w=x.id;if(!await put(x)){S.u=u;S.w='url';walls();$('wi').prepend('Uloženie sa nepodarilo.')}})}
  else if(cur){say(cur.name||cur.hex,cur.name?'Vaša farba · '+cur.hex:'Vaša farba');bt('Upraviť',()=>edit(cur));bt('Odstrániť',()=>del(cur))}
  else if(!x)say('Neutrálna sivá','Bez odporúčanej farby steny');
  else{const[t,u]=x.k?['Le Corbusier, 1931 · '+KS[x.k],UPV]:SRC[S.c+' '+x.id],b=el('b',{},el('span',{textContent:nm(x)}));
   b.insertAdjacentHTML('beforeend','<svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 10 10 1M3 1h7v7"/></svg>');n.append(el('a',{className:'go',href:u,target:'_blank',rel:'noopener'},b,el('small',{textContent:t})))}
- $('wf').hidden=!ed};
+ $('wf').hidden=!ed;sync()};
 const pick=()=>LS.set('jung-ws',S.w||'');
 const fail=()=>{$('wm').textContent='Farbu sa nepodarilo uložiť. Skúste to znova.'};
 const put=async x=>{const o=W;W=W.some(y=>y.id===x.id)?W.map(y=>y.id===x.id?x:y):[...W,x].sort((a,b)=>a.t-b.t);pick();walls();
@@ -251,7 +262,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&S.d){S.d=false;build()}});
 $('oh').onclick=()=>{S.o=0;build()};$('ov').onclick=()=>{S.o=1;build()};
 $('cnt').onclick=e=>{const n=+e.target.dataset.n;if(!n)return;while(S.s.length<n)S.s.push('z');S.s.length=n;build();$('cnt').children[n-1].focus()};
 $('slots').onchange=e=>{const i=e.target.id;S.s[+i.slice(1)]=e.target.value;build();$(i).focus()};
-S.w=LS.get('jung-ws','');
+S.w=LS.get('jung-ws','');fromUrl();
 const start=d=>{if(d&&d.s)S=d;all();if(S.e)form();const b=$('sw').querySelector('[aria-pressed=true]');$('sw').scrollLeft=b.offsetLeft-120};
 const h=window.claude?.hot;h?.snapshot?.(()=>S);h?.ready?h.ready(start):start(h?.data);
 }</script></body></html>
