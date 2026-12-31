@@ -172,7 +172,7 @@ const build=()=>{const n=S.s.length,sum=S.s.reduce((a,k)=>a+I[k][5]-F[1],F[n]);
  $('cnt').innerHTML=[1,2,3,4,5].map(i=>`<button data-n="${i}" aria-pressed="${i===n}">${i}</button>`).join('');
  $('slots').innerHTML=S.s.map((k,i)=>`<div class="row"><select id="s${i}" aria-label="Miesto ${i+1}">${G.map(g=>`<optgroup label="${g[1]}">${g[3].filter(x=>x[5]).map(x=>`<option value="${x[0]}"${x[0]===k?' selected':''}>${x[2]}</option>`).join('')}</optgroup>`).join('')}</select></div>`).join('');
  const q=[...new Set(S.s)].map(k=>[k,S.s.filter(x=>x===k).length]),u=k=>cz(I[k][5]-F[1]),ln=(a,b,c='')=>`<span class="row ${c}"><span>${a}</span><span class="num">${b}</span></span>`; // rozdiel zo zaokrúhlenia nesie rámček
- $('sum').innerHTML=`<button type="button" id="pb" aria-expanded="${!!S.d}" aria-controls="pop" aria-label="Cena ${kc(sum)}, rozpis ceny"><span class="big num">${kc(sum)}</span><i aria-hidden="true">i</i></button><p class="mut">${S.v?'odhad s DPH':'cenník 2025 bez DPH'}</p><div id="pop" role="tooltip"${S.d?' class="on"':''}>${q.map(([k,m])=>ln((m>1?m+'× ':'')+I[k][2],fm(m*u(k)))).join('')}${ln(`Rámček, ${n} ${n===1?'miesto':n<5?'miesta':'miest'}`,fm(cz(sum)-q.reduce((a,[k,m])=>a+m*u(k),0)))}${ln('Spolu',kc(sum),'all')}<small>${S.v?'Cenník 2025 + 5 % zdraženie + 21 % DPH.':'Cenník SMARTTECH 2025, bez DPH.'} Nezahŕňa plastovú krabičku v stene, do ktorej sa zásuvka montuje, ani prácu elektrikára.</small></div>`};
+ $('sum').innerHTML=`<button type="button" id="pb" aria-expanded="${!!S.d}" aria-controls="pop" aria-label="Cena ${kc(sum)}, rozpis ceny"><span class="big num">${kc(sum)}</span><i aria-hidden="true">i</i></button><p class="mut">${S.v?'odhad s DPH':'cenník 2025 bez DPH'}</p><div id="pop" role="tooltip"${S.d?' class="on"':''}>${q.map(([k,m])=>ln((m>1?m+'× ':'')+I[k][2],fm(m*u(k)))).join('')}${ln(`Rámček, ${n} ${n===1?'miesto':n<5?'miesta':'miest'}`,fm(cz(sum)-q.reduce((a,[k,m])=>a+m*u(k),0)))}${ln('Spolu',kc(sum),'all')}<small>${S.v?'Cenník 2025 + 5 % zdraženie + 21 % DPH.':'Cenník SMARTTECH 2025, bez DPH.'} Nezahŕňa plastovú krabičku v stene, do ktorej sa zásuvka montuje, ani prácu elektrikára.</small></div>`;sync()};
 const cat=()=>{$('cat').innerHTML=G.map(([id,h,d,xs])=>`<section id="${id}"><h2>${h}</h2><p class="mut">${d}</p><div class="g">${xs.map(x=>`<article><div class="im">${svg([x[1]],x[2])}</div><div class="tx"><h3>${x[2]}</h3><strong class="num">${x[5]?kc(x[5]):'Na dopyt'}</strong><p class="u">${x[3]}</p><p>${x[4]}</p>${x[5]?`<p>Bez rámčeka <span class="num">${kc(x[5]-F[1])}</span></p>`:''}</div></article>`).join('')}</div></section>`).join('')+`<section id="ramceky"><h2>Rámčeky</h2><p class="mut">Samotný rámček bez prístrojov. Viac prístrojov vedľa seba alebo pod sebou má jeden spoločný.</p><div class="fr">${[1,2,3,4,5].map(n=>`<div>${svg(Array(n).fill(0),n+'-rámček')}<div><span class="num">${kc(F[n])}</span><span class="mut">${n}-rámček</span></div></div>`).join('')}</div></section>`};
 // doložené pozadia: kód alebo hex, za dvojbodkou zdroj (0 = JUNG, inak klaviatúra Le Corbusiera 1931 podľa Serra Lluch a kol. 2015). Prvé je predvolené.
 const KS=["JUNG", "Espace", "Ciel", "Velours I", "Velours II", "Mur I", "Mur II", "Sable I", "Sable II", "Paysage", "Bigarré I", "Bigarré II", "Bigarré III"];
@@ -197,16 +197,18 @@ const wall=h=>{const e=$('build').style;if(!h){for(const k of['--wall','--ink','
 const wo=$('wo'),wa=$('wa');
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const dot=(id,hex,tip,on)=>{const b=el('button',{type:'button'},el('i'));b.dataset.w=id;b.dataset.tip=tip;b.setAttribute('aria-label',tip);b.setAttribute('aria-pressed',on);b.style.setProperty('--h',hex);return b};
-// farba a pozadie v adrese: ?farba=32020&pozadie=32013 (kód alebo hex bez #)
+// stav v adrese: ?farba=32020&pozadie=32013&typy=z-z-d1&orientacia=vyska (pozadie je kód alebo hex bez #, typy sú kľúče z G, ich počet = počet miest)
 let ut=0;
 const own=()=>W.find(x=>x.id===S.w)||(S.w==='url'?S.u:undefined);
-const toUrl=()=>{ut=0;const u=new URL(location.href),q=u.searchParams,b=own()?.hex.slice(1)||rec()?.id.slice(2);if(!q.has('farba')&&S.c==='32020'&&!S.w)return;
- q.set('farba',S.c);b?q.set('pozadie',b):q.delete('pozadie');if(u.href!==location.href)try{history.replaceState(history.state,'',u)}catch{}};
+const toUrl=()=>{ut=0;const u=new URL(location.href),q=u.searchParams,b=own()?.hex.slice(1)||rec()?.id.slice(2);if(!q.has('farba')&&S.c==='32020'&&!S.w&&!S.o&&S.s.join('-')==='z-z-d1')return;
+ q.set('farba',S.c);b?q.set('pozadie',b):q.delete('pozadie');q.set('typy',S.s.join('-'));q.set('orientacia',S.o?'vyska':'sirka');if(u.href!==location.href)try{history.replaceState(history.state,'',u)}catch{}};
 const sync=()=>{clearTimeout(ut);ut=setTimeout(toUrl,120)};
-const fromUrl=()=>{const q=new URLSearchParams(location.search),c=C.find(x=>x.a===(q.get('farba')||'').toUpperCase());if(!c)return false;S.c=c.a;S.w='';
+const fromUrl=()=>{const q=new URLSearchParams(location.search),ks=(q.get('typy')||'').toLowerCase().split('-'),good=ks.length<6&&ks.every(k=>Object.hasOwn(I,k)&&I[k][5]);
+ if(good)S.s=ks;if(q.has('orientacia'))S.o=q.get('orientacia')==='vyska'?1:0;
+ const c=C.find(x=>x.a===(q.get('farba')||'').toUpperCase());if(!c)return;S.c=c.a;S.w='';
  const p=(q.get('pozadie')||'').trim(),d=docs().find(x=>x.id.slice(2).toLowerCase()===p.toLowerCase()),h=p&&code(p);
- if(d)S.w=d===docs()[0]?'':d.id;else if(h){const m=W.find(x=>x.hex===h);if(m)S.w=m.id;else{S.u={id:'url',hex:h,name:''};S.w='url'}}return true};
-addEventListener('popstate',()=>{if(ut)return;if(fromUrl()){S.e=null;undo=null;paint()}});
+ if(d)S.w=d===docs()[0]?'':d.id;else if(h){const m=W.find(x=>x.hex===h);if(m)S.w=m.id;else{S.u={id:'url',hex:h,name:''};S.w='url'}}};
+addEventListener('popstate',()=>{if(ut)return;fromUrl();S.e=null;undo=null;build();paint()});
 const walls=()=>{const cur=own(),D=docs(),x=rec(),ed=!!S.e;wall(ed?S.e.hex:cur?cur.hex:x?.hex);
  const nm=y=>y.c?y.c.a+' '+y.c.n:y.hex,mk=y=>dot(y===D[0]?'':y.id,y.hex,nm(y)+(y.k?' · '+KS[y.k]:''),!cur&&y===x),A=D.filter(y=>!y.k),B=D.filter(y=>y.k),gr=(t,...k)=>{const g=el('div',{className:'gr'},el('span',{textContent:t}),el('div',{},...k));g.setAttribute('role','group');g.setAttribute('aria-label',t);return g};
  wo.textContent=more?'Menej':'+'+(B.length-7);wo.setAttribute('aria-label',more?'Zobraziť menej':'Zobraziť ďalších '+(B.length-7));wa.hidden=ed;
